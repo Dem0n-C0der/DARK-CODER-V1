@@ -1,0 +1,296 @@
+#!/bin/bash
+
+# Tools : DARK CODER
+# Author : ALBY
+# Terintegrasi dengan Admin Panel
+
+# Warna
+abu="\e[90m"
+reset="\e[0m"
+tebal="\e[1m"
+miring="\e[3m"
+hijau="\e[32m"
+merah="\e[31m"
+biru="\e[34m"
+kuning="\e[33m"
+
+# File database (sama dengan admin panel)
+USER_DB="users.db"
+VIP_DB="vip.db"
+
+# Inisialisasi file jika belum ada
+if [[ ! -f "$USER_DB" ]]; then
+    echo "free:user" > "$USER_DB"
+fi
+
+if [[ ! -f "$VIP_DB" ]]; then
+    touch "$VIP_DB"
+fi
+
+# Variabel
+user_login=""
+id_saya=""
+id_generated=0
+status_vip="NORMAL"
+
+# Fungsi cek apakah ID VIP
+cek_status_vip() {
+    if grep -q "^$id_saya$" "$VIP_DB"; then
+        status_vip="VIP"
+    else
+        status_vip="NORMAL"
+    fi
+}
+
+# Fungsi login cek ke database
+login_cek() {
+    local user="$1"
+    local pass="$2"
+    
+    while IFS=':' read -r u p; do
+        if [[ "$u" == "$user" && "$p" == "$pass" ]]; then
+            return 0
+        fi
+    done < "$USER_DB"
+    return 1
+}
+
+# Fungsi menu arrow
+pilih_menu() {
+    local options=("$@")
+    local selected=0
+    while true; do
+        clear
+        for i in "${!options[@]}"; do
+            if [[ $i -eq $selected ]]; then
+                echo -e " ${kuning}▶${reset} ${options[$i]}"
+            else
+                echo -e "   ${options[$i]}"
+            fi
+        done
+        read -rsn1 key
+        if [[ "$key" == $'\x1b' ]]; then
+            read -rsn2 key
+            if [[ "$key" == "[A" ]]; then
+                ((selected--))
+                [[ $selected -lt 0 ]] && selected=$((${#options[@]}-1))
+            elif [[ "$key" == "[B" ]]; then
+                ((selected++))
+                [[ $selected -ge ${#options[@]} ]] && selected=0
+            fi
+        elif [[ "$key" == "" ]]; then
+            return $selected
+        fi
+    done
+}
+
+# ==================== MENU AWAL ====================
+while true; do
+    clear
+    echo -e "${merah}                      DARK CODER${reset}"
+    echo -e "${abu}===================================${reset}"
+    echo -e "                           CHOICE"
+    echo -e "${abu}===================================${reset}"
+    options_menu=("[ LOGIN ]" "[ CHAT ADMIN ]" "[ CEK ID SAYA ]" "[ EXIT ]")
+    pilih_menu "${options_menu[@]}"
+    pilihan=$?
+    
+    if [[ $pilihan -eq 0 ]]; then
+        # LOGIN
+        while true; do
+            clear
+            echo -e "${kuning}           LOGIN TOOLS DARK CODER${reset}"
+            echo -e "${abu}===================================${reset}"
+            read -p "USERNAME : " user
+            read -sp "PASSWORD : " pass
+            echo ""
+            echo -e "${abu}===================================${reset}"
+            
+            if login_cek "$user" "$pass"; then
+                user_login="$user"
+                if [[ $id_generated -eq 0 ]]; then
+                    id_saya=$(shuf -i 10000-99999 -n 1)
+                    id_generated=1
+                    cek_status_vip
+                fi
+                echo -e "${hijau}LOGIN BERHASIL!${reset}"
+                sleep 1.5
+                break 2
+            else
+                echo -e "${merah}LOGIN GAGAL! USERNAME/PASSWORD SALAH${reset}"
+                sleep 1.5
+            fi
+        done
+        
+    elif [[ $pilihan -eq 1 ]]; then
+        # CHAT ADMIN
+        clear
+        echo -e "${abu}===================================${reset}"
+        echo -e "   CHAT ADMIN (WhatsApp Only)"
+        echo -e "${abu}===================================${reset}"
+        echo -e "Admin : ${biru}+6283179387281${reset}"
+        read -p "Pesan kamu : " pesan
+        echo -e "${hijau}✓ Pesan terkirim ke admin${reset}"
+        echo -e "${kuning}[!] Menunggu balasan...${reset}"
+        sleep 2
+        echo -e "${biru}Admin : Pesan diterima, akan diproses${reset}"
+        sleep 1.5
+        
+    elif [[ $pilihan -eq 2 ]]; then
+        # CEK ID SAYA
+        clear
+        echo -e "${abu}===================================${reset}"
+        if [[ $id_generated -eq 1 ]]; then
+            echo -e "ID Kamu : ${hijau}$id_saya${reset}"
+            echo -e "Status  : ${hijau}$status_vip${reset}"
+        else
+            echo -e "${merah}Anda belum login!${reset}"
+        fi
+        echo -e "${abu}===================================${reset}"
+        read -p "Tekan Enter untuk kembali..."
+        
+    elif [[ $pilihan -eq 3 ]]; then
+        clear
+        echo -e "${merah}Keluar dari DARK CODER...${reset}"
+        exit 0
+    fi
+done
+
+# ==================== MENU UTAMA (SETELAH LOGIN) ====================
+while true; do
+    clear
+    echo -e "${tebal}${miring}                       WELCOME TO${reset}"
+    echo -e "${tebal}${miring}                         DARK CODER${reset}"
+    
+    if [[ "$status_vip" == "VIP" ]]; then
+        echo -e "${kuning}                   ⭐ VIP USER : @$user_login ⭐${reset}"
+    else
+        echo -e "${hijau}                          (@$user_login)${reset}"
+    fi
+    
+    echo -e "${abu}===================================${reset}"
+    echo -e "                             CHOICE"
+    echo -e "${abu}===================================${reset}"
+    
+    options_login=("[ RESET HP ]" "[ KIRIM VIRUS ]" "[ DDOS SERVER ]" "[ CHAT ADMIN ]" "[ BUY VVIP ]")
+    pilih_menu "${options_login[@]}"
+    pilihan=$?
+    
+    if [[ $pilihan -eq 0 ]]; then
+        # RESET HP
+        clear
+        echo -e "${merah}                       RESET HP V1${reset}"
+        echo -e "${abu}===================================${reset}"
+        echo -e "${kuning}MR. Waggi : MASUKIN NOMOR HP BRO AWALAN +62${reset}"
+        read -p "NOMOR HP : " no_hp
+        echo -e "${abu}===================================${reset}"
+        echo -e "${hijau}✓ Memverifikasi nomor $no_hp${reset}"
+        sleep 1
+        echo -e "${hijau}✓ Mengakses gateway operator${reset}"
+        sleep 1
+        echo -e "${hijau}✓ Mengirim perintah reset pabrik${reset}"
+        sleep 1
+        echo -e "${merah}[SUKSES] Perintah reset telah dikirim ke $no_hp${reset}"
+        echo -e "${kuning}HP target akan restart dalam 10 detik${reset}"
+        sleep 2
+        
+    elif [[ $pilihan -eq 1 ]]; then
+        # KIRIM VIRUS
+        clear
+        echo -e "${merah}                       KIRIM VIRUS${reset}"
+        echo -e "${abu}===================================${reset}"
+        read -p "Target Nomor HP (+62) : " target_virus
+        echo -e "${kuning}Pilih tipe virus :${reset}"
+        echo -e "   ${hijau}[1] Ransomware${reset}"
+        echo -e "   ${hijau}[2] Spyware Pro${reset}"
+        echo -e "   ${hijau}[3] Worm Destroyer${reset}"
+        read -p "Pilih [1/2/3] : " jenis
+        echo -e "${abu}===================================${reset}"
+        echo -e "${hijau}✓ Mengenkripsi payload virus${reset}"
+        sleep 1
+        echo -e "${hijau}✓ Menyusup ke server SMS gateway${reset}"
+        sleep 1
+        echo -e "${hijau}✓ Mengirimkan virus ke $target_virus${reset}"
+        sleep 1
+        echo -e "${merah}[SUKSES] Virus aktif di perangkat target${reset}"
+        sleep 2
+        
+    elif [[ $pilihan -eq 2 ]]; then
+        # DDOS SERVER
+        clear
+        echo -e "${merah}                       DDOS SERVER${reset}"
+        echo -e "${abu}===================================${reset}"
+        read -p "Target IP/Domain : " target_ddos
+        read -p "Jumlah Packet (1-10000) : " packet
+        echo -e "${abu}===================================${reset}"
+        echo -e "${hijau}✓ Mengaktifkan botnet${reset}"
+        sleep 1
+        echo -e "${hijau}✓ Menyerang $target_ddos dengan $packet packet${reset}"
+        
+        # Animasi beda untuk VIP
+        if [[ "$status_vip" == "VIP" ]]; then
+            for i in $(seq 1 $packet); do
+                echo -e "${merah}⭐ VIP MODE - Packet $i/$packet dikirim ke $target_ddos${reset}"
+                sleep 0.01
+            done
+        else
+            for i in $(seq 1 $packet); do
+                echo -e "${merah}▶ Packet $i/$packet dikirim ke $target_ddos${reset}"
+                sleep 0.02
+            done
+        fi
+        
+        echo -e "${merah}[SUKSES] Server $target_ddos DOWN${reset}"
+        sleep 2
+        
+    elif [[ $pilihan -eq 3 ]]; then
+        # CHAT ADMIN
+        clear
+        echo -e "${abu}===================================${reset}"
+        echo -e "   CHAT ADMIN (WhatsApp Only)"
+        echo -e "${abu}===================================${reset}"
+        echo -e "Admin : ${biru}+6283179387281${reset}"
+        read -p "Pesan kamu : " pesan2
+        echo -e "${hijau}✓ Mengirim pesan...${reset}"
+        sleep 1
+        echo -e "${hijau}✓ Pesan terkirim${reset}"
+        sleep 1
+        echo -e "${kuning}[!] Admin sedang online${reset}"
+        sleep 1
+        
+        if [[ "$status_vip" == "VIP" ]]; then
+            echo -e "${kuning}⭐ VIP PRIORITY : Pesan kamu diprioritaskan!${reset}"
+            sleep 1
+            echo -e "${biru}Admin : Hai VIP user, ada yang bisa dibantu?${reset}"
+        else
+            echo -e "${biru}Admin : Terima kasih, akan diproses dalam 1x24 jam${reset}"
+        fi
+        sleep 2
+        
+    elif [[ $pilihan -eq 4 ]]; then
+        # BUY VVIP
+        clear
+        echo -e "${kuning}                       BUY VVIP${reset}"
+        echo -e "${abu}===================================${reset}"
+        echo -e "Harga VVIP : ${hijau}Rp 100.000${reset}"
+        echo -e "${kuning}Fitur VVIP :${reset}"
+        echo -e "   ${hijau}✓ Unlimited Reset HP${reset}"
+        echo -e "   ${hijau}✓ Unlimited Kirim Virus${reset}"
+        echo -e "   ${hijau}✓ Unlimited DDOS (Mode VIP Lebih Cepat)${reset}"
+        echo -e "   ${hijau}✓ Prioritas Chat Admin${reset}"
+        echo -e "   ${hijau}✓ Akses Private Tools${reset}"
+        echo -e "   ${hijau}✓ Status VIP di Tools${reset}"
+        echo -e "${abu}===================================${reset}"
+        echo -e "${kuning}Metode Pembayaran :${reset}"
+        echo -e "   ${biru}OVO / DANA / GOPAY${reset}"
+        echo -e "   ${biru}No. 0857-1234-5678 (Admin)${reset}"
+        echo -e "${abu}===================================${reset}"
+        read -p "Tekan Enter untuk konfirmasi pembayaran..."
+        echo -e "${hijau}✓ Verifikasi pembayaran diterima${reset}"
+        sleep 1
+        echo -e "${kuning}⚠ Hubungi admin untuk aktivasi ID: $id_saya${reset}"
+        sleep 1
+        echo -e "${merah}[PENDING] Menunggu admin aktivasi VIP${reset}"
+        sleep 2
+    fi
+done

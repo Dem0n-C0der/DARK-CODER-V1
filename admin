@@ -1,0 +1,224 @@
+#!/bin/bash
+
+# ADMIN PANEL - DARK CODER
+# Author : ALBY
+
+# Warna
+abu="\e[90m"
+reset="\e[0m"
+tebal="\e[1m"
+miring="\e[3m"
+hijau="\e[32m"
+merah="\e[31m"
+biru="\e[34m"
+kuning="\e[33m"
+putih="\e[97m"
+
+# File database
+USER_DB="users.db"
+VIP_DB="vip.db"
+
+# Inisialisasi file jika belum ada
+if [[ ! -f "$USER_DB" ]]; then
+    echo "free:user" > "$USER_DB"
+fi
+
+if [[ ! -f "$VIP_DB" ]]; then
+    touch "$VIP_DB"
+fi
+
+# Fungsi menu arrow ⬆️⬇️ Enter
+pilih_menu() {
+    local options=("$@")
+    local selected=0
+    while true; do
+        clear
+        for i in "${!options[@]}"; do
+            if [[ $i -eq $selected ]]; then
+                echo -e " ${kuning}▶${reset} ${options[$i]}"
+            else
+                echo -e "   ${options[$i]}"
+            fi
+        done
+        read -rsn1 key
+        if [[ "$key" == $'\x1b' ]]; then
+            read -rsn2 key
+            if [[ "$key" == "[A" ]]; then
+                ((selected--))
+                [[ $selected -lt 0 ]] && selected=$((${#options[@]}-1))
+            elif [[ "$key" == "[B" ]]; then
+                ((selected++))
+                [[ $selected -ge ${#options[@]} ]] && selected=0
+            fi
+        elif [[ "$key" == "" ]]; then
+            return $selected
+        fi
+    done
+}
+
+# Login Admin
+while true; do
+    clear
+    echo -e "${merah}===================================${reset}"
+    echo -e "${kuning}       ADMIN PANEL DARK CODER${reset}"
+    echo -e "${merah}===================================${reset}"
+    read -sp "MASUKAN PASSWORD : " pass_admin
+    echo ""
+    echo -e "${merah}===================================${reset}"
+    
+    if [[ "$pass_admin" == "2486" ]]; then
+        echo -e "${hijau}✓ LOGIN BERHASIL${reset}"
+        sleep 1.5
+        break
+    else
+        echo -e "${merah}✗ PASSWORD SALAH!${reset}"
+        sleep 1.5
+    fi
+done
+
+# Main Admin Menu
+while true; do
+    clear
+    echo -e "${merah}╔═══════════════════════════════════╗${reset}"
+    echo -e "${merah}║       ADMIN PANEL DARK CODER      ║${reset}"
+    echo -e "${merah}╚═══════════════════════════════════╝${reset}"
+    echo -e "${abu}───────────────────────────────────────${reset}"
+    echo -e "${kuning}            MENU ADMIN${reset}"
+    echo -e "${abu}───────────────────────────────────────${reset}"
+    
+    options_admin=(
+        "[ ADD USER & PASSWORD ]"
+        "[ ADD VIP (PAKAI ID) ]"
+        "[ DEL VIP (PAKAI ID) ]"
+        "[ DEL USER & PASSWORD ]"
+        "[ LIST USER & PASSWORD ]"
+        "[ LOGOUT ]"
+    )
+    
+    pilih_menu "${options_admin[@]}"
+    pilihan=$?
+    
+    if [[ $pilihan -eq 0 ]]; then
+        # ADD USER & PASSWORD
+        clear
+        echo -e "${hijau}╔═══════════════════════════════════╗${reset}"
+        echo -e "${hijau}║         ADD USER BARU            ║${reset}"
+        echo -e "${hijau}╚═══════════════════════════════════╝${reset}"
+        echo -e "${abu}───────────────────────────────────────${reset}"
+        read -p "USERNAME BARU : " user_baru
+        read -sp "PASSWORD BARU : " pass_baru
+        echo ""
+        
+        if [[ -z "$user_baru" || -z "$pass_baru" ]]; then
+            echo -e "${merah}✗ USERNAME/PASSWORD tidak boleh kosong!${reset}"
+        elif grep -q "^$user_baru:" "$USER_DB"; then
+            echo -e "${merah}✗ Username sudah ada!${reset}"
+        else
+            echo "$user_baru:$pass_baru" >> "$USER_DB"
+            echo -e "${hijau}✓ USER BERHASIL DITAMBAHKAN!${reset}"
+        fi
+        sleep 2
+        
+    elif [[ $pilihan -eq 1 ]]; then
+        # ADD VIP (PAKAI ID)
+        clear
+        echo -e "${kuning}╔═══════════════════════════════════╗${reset}"
+        echo -e "${kuning}║           ADD VIP ID             ║${reset}"
+        echo -e "${kuning}╚═══════════════════════════════════╝${reset}"
+        echo -e "${abu}───────────────────────────────────────${reset}"
+        read -p "MASUKAN ID (5 ANGKA) : " id_vip
+        
+        if [[ ! "$id_vip" =~ ^[0-9]{5}$ ]]; then
+            echo -e "${merah}✗ ID harus 5 angka!${reset}"
+        elif grep -q "^$id_vip$" "$VIP_DB"; then
+            echo -e "${merah}✗ ID sudah terdaftar sebagai VIP!${reset}"
+        else
+            echo "$id_vip" >> "$VIP_DB"
+            echo -e "${hijau}✓ ID $id_vip BERHASIL JADI VIP!${reset}"
+        fi
+        sleep 2
+        
+    elif [[ $pilihan -eq 2 ]]; then
+        # DEL VIP (PAKAI ID)
+        clear
+        echo -e "${merah}╔═══════════════════════════════════╗${reset}"
+        echo -e "${merah}║          DELETE VIP ID           ║${reset}"
+        echo -e "${merah}╚═══════════════════════════════════╝${reset}"
+        echo -e "${abu}───────────────────────────────────────${reset}"
+        
+        if [[ ! -s "$VIP_DB" ]]; then
+            echo -e "${kuning}⚠ Tidak ada ID VIP terdaftar!${reset}"
+            sleep 2
+            continue
+        fi
+        
+        echo -e "${kuning}DAFTAR VIP ID :${reset}"
+        echo -e "${abu}───────────────────────────────────────${reset}"
+        cat -n "$VIP_DB"
+        echo -e "${abu}───────────────────────────────────────${reset}"
+        read -p "MASUKAN ID YANG HAPUS : " id_del
+        
+        if grep -q "^$id_del$" "$VIP_DB"; then
+            sed -i "/^$id_del$/d" "$VIP_DB"
+            echo -e "${hijau}✓ ID $id_del BERHASIL DIHAPUS DARI VIP!${reset}"
+        else
+            echo -e "${merah}✗ ID $id_del TIDAK DITEMUKAN!${reset}"
+        fi
+        sleep 2
+        
+    elif [[ $pilihan -eq 3 ]]; then
+        # DEL USER & PASSWORD
+        clear
+        echo -e "${merah}╔═══════════════════════════════════╗${reset}"
+        echo -e "${merah}║        DELETE USER               ║${reset}"
+        echo -e "${merah}╚═══════════════════════════════════╝${reset}"
+        echo -e "${abu}───────────────────────────────────────${reset}"
+        
+        echo -e "${kuning}DAFTAR USER :${reset}"
+        echo -e "${abu}───────────────────────────────────────${reset}"
+        cat -n "$USER_DB" | sed 's/:/ = /g'
+        echo -e "${abu}───────────────────────────────────────${reset}"
+        read -p "MASUKAN USERNAME YANG DIHAPUS : " user_del
+        
+        if grep -q "^$user_del:" "$USER_DB"; then
+            sed -i "/^$user_del:/d" "$USER_DB"
+            echo -e "${hijau}✓ USER $user_del BERHASIL DIHAPUS!${reset}"
+        else
+            echo -e "${merah}✗ USERNAME $user_del TIDAK DITEMUKAN!${reset}"
+        fi
+        sleep 2
+        
+    elif [[ $pilihan -eq 4 ]]; then
+        # LIST USER & PASSWORD
+        clear
+        echo -e "${biru}╔═══════════════════════════════════╗${reset}"
+        echo -e "${biru}║       LIST USER & PASSWORD       ║${reset}"
+        echo -e "${biru}╚═══════════════════════════════════╝${reset}"
+        echo -e "${abu}───────────────────────────────────────${reset}"
+        
+        if [[ ! -s "$USER_DB" ]]; then
+            echo -e "${merah}⚠ BELUM ADA USER TERDAFTAR!${reset}"
+        else
+            echo -e "${hijau}USERNAME : PASSWORD${reset}"
+            echo -e "${abu}───────────────────────────────────────${reset}"
+            while IFS=':' read -r user pass; do
+                echo -e "${kuning}$user${reset} : ${putih}$pass${reset}"
+            done < "$USER_DB"
+        fi
+        
+        echo -e "${abu}───────────────────────────────────────${reset}"
+        echo -e "${kuning}JUMLAH USER : $(wc -l < "$USER_DB")${reset}"
+        echo -e "${abu}───────────────────────────────────────${reset}"
+        read -p "Tekan Enter untuk kembali..."
+        
+    elif [[ $pilihan -eq 5 ]]; then
+        # LOGOUT
+        clear
+        echo -e "${kuning}╔═══════════════════════════════════╗${reset}"
+        echo -e "${kuning}║         LOGOUT ADMIN             ║${reset}"
+        echo -e "${kuning}╚═══════════════════════════════════╝${reset}"
+        echo -e "${hijau}✓ Berhasil logout!${reset}"
+        sleep 1.5
+        exit 0
+    fi
+done
